@@ -69,21 +69,26 @@ def transform_events(raw_events):
 
             continue
 
+        # Indentation error started here, causing only 1 event to go through the pipeline.
         seen_events[event_id] = record
 
         valid_events.append(record)
 
         if ground_truth is not None:
-            evaluation_labels.append({"event_id": event_id,"ground_truth": ground_truth})
+            evaluation_labels.append({
+                "event_id": event_id,
+                "ground_truth": ground_truth
+            })
 
-        events_df = pd.DataFrame(valid_events,columns=EVENT_COLUMNS)
+    # Outside the loop
+    events_df = pd.DataFrame(valid_events,columns=EVENT_COLUMNS)
 
-        events_df["timestamp"] = pd.to_datetime(events_df["timestamp"], utc=True)
+    events_df["timestamp"] = pd.to_datetime(events_df["timestamp"],utc=True)
 
-        events_df = events_df.sort_values("timestamp").reset_index(drop=True)
+    events_df = events_df.sort_values("timestamp").reset_index(drop=True)
 
-        labels_df = pd.DataFrame(evaluation_labels,columns=["event_id", "ground_truth"])
+    labels_df = pd.DataFrame(evaluation_labels,columns=["event_id", "ground_truth"])
 
-        logger.info(f"Transformed {len(events_df)} events, rejected {len(rejected)} events.")
+    logger.info(f"Transformed {len(events_df)} events, rejected {len(rejected)} events.")
 
-        return events_df, labels_df, rejected
+    return events_df, labels_df, rejected
