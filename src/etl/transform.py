@@ -36,7 +36,7 @@ def transform_events(raw_events):
                 event[field] = event[field].strip().lower()
 
         try:
-            validated = AuthenticationEvent.model_validate(
+            validated = AuthenticationEvent.model_validate( # from schemas.py, the object for events.
                 event
             )
 
@@ -50,7 +50,7 @@ def transform_events(raw_events):
 
             continue
 
-        record = validated.model_dump(mode="json")
+        record = validated.model_dump(mode="json") # Since we're using Jsonl (Json), we use model_dump to convert validated into a dictionary.
         event_id = record["event_id"]
 
         # Check for duplicate or conflicting event IDs.
@@ -74,8 +74,16 @@ def transform_events(raw_events):
         valid_events.append(record)
 
         if ground_truth is not None:
-            evaluation_labels.append({
-                "event_id": event_id,
-                "ground_truth": ground_truth
-            })
+            evaluation_labels.append({"event_id": event_id,"ground_truth": ground_truth})
 
+        events_df = pd.DataFrame(valid_events,columns=EVENT_COLUMNS)
+
+        events_df["timestamp"] = pd.to_datetime(events_df["timestamp"], utc=True)
+
+        events_df = events_df.sort_values("timestamp").reset_index(drop=True)
+
+        labels_df = pd.DataFrame(evaluation_labels,columns=["event_id", "ground_truth"])
+
+        logger.info(f"Transformed {len(events_df)} events, rejected {len(rejected)} events.")
+
+        return events_df, labels_df, rejected
